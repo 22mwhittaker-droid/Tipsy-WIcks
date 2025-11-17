@@ -1,0 +1,315 @@
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+
+// Tipsy Wicks — Single-file React app (App.jsx)
+// Run inside a Vite + React + Tailwind project. Tailwind classes used throughout.
+
+export default function App() {
+  const [products] = useState([
+    {
+      id: "vanilla-bliss",
+      title: "Vanilla Bliss",
+      price: 18,
+      desc: "Creamy Madagascan vanilla with a hint of caramel.",
+      img: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=800&q=80",
+      scent: "Vanilla",
+      size: ["Small", "Medium", "Large"],
+    },
+    {
+      id: "lavender-calm",
+      title: "Lavender Calm",
+      price: 20,
+      desc: "French lavender for sleep and relaxation.",
+      img: "https://images.unsplash.com/photo-1504196606672-aef5c9cefc92?auto=format&fit=crop&w=800&q=80",
+      scent: "Lavender",
+      size: ["Small", "Medium", "Large"],
+    },
+    {
+      id: "citrus-spark",
+      title: "Citrus Spark",
+      price: 16,
+      desc: "Bright orange and grapefruit for an energising morning.",
+      img: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=800&q=80",
+      scent: "Citrus",
+      size: ["Small", "Medium"],
+    },
+  ]);
+
+  const [cart, setCart] = useState(() => {
+    try {
+      const raw = localStorage.getItem("tipsy_cart");
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState(null);
+  const [showCart, setShowCart] = useState(false);
+  const [newsletterOpen, setNewsletterOpen] = useState(true);
+
+  useEffect(() => {
+    localStorage.setItem("tipsy_cart", JSON.stringify(cart));
+  }, [cart]);
+
+  function addToCart(product, opts = { size: "Medium", qty: 1 }) {
+    setCart((c) => {
+      const existing = c.find((i) => i.id === product.id && i.size === opts.size);
+      if (existing) {
+        return c.map((i) => (i.id === product.id && i.size === opts.size ? { ...i, qty: i.qty + opts.qty } : i));
+      }
+      return [...c, { id: product.id, title: product.title, price: product.price, size: opts.size, qty: opts.qty }];
+    });
+  }
+
+  function updateQty(itemId, size, qty) {
+    setCart((c) => c.map((i) => (i.id === itemId && i.size === size ? { ...i, qty } : i)));
+  }
+
+  function removeFromCart(itemId, size) {
+    setCart((c) => c.filter((i) => !(i.id === itemId && i.size === size)));
+  }
+
+  const filtered = products.filter((p) => p.title.toLowerCase().includes(query.toLowerCase()) || p.scent.toLowerCase().includes(query.toLowerCase()));
+
+  const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-rose-50 to-white text-gray-900">
+      <header className="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-rose-200 flex items-center justify-center font-bold text-2xl">TW</div>
+          <div>
+            <h1 className="text-2xl font-extrabold">Tipsy Wicks</h1>
+            <p className="text-sm text-gray-600">Hand-poured candles with personality</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <input
+            aria-label="Search candles"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="px-4 py-2 rounded-lg border border-gray-200 w-64"
+            placeholder="Search scents, names..."
+          />
+
+          <button
+            onClick={() => setShowCart((s) => !s)}
+            className="relative bg-rose-600 text-white px-4 py-2 rounded-lg shadow-md hover:bg-rose-700"
+          >
+            Cart
+            <span className="absolute -top-2 -right-2 bg-yellow-400 text-black px-2 rounded-full text-xs font-bold">{cart.length}</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-6">
+        {/* Hero */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center my-8">
+          <div>
+            <h2 className="text-4xl font-extrabold">Candles with character — for when you need to relax or celebrate</h2>
+            <p className="mt-4 text-gray-700">Eco wax, long burns, quirky scents and cheeky names. Welcome to Tipsy Wicks.</p>
+
+            <div className="mt-6 flex gap-3">
+              <button onClick={() => window.scrollTo({ top: 800, behavior: "smooth" })} className="px-6 py-3 rounded-lg bg-rose-600 text-white font-semibold">Shop Bestsellers</button>
+              <a className="px-6 py-3 rounded-lg border border-rose-200">Learn More</a>
+            </div>
+
+            <div className="mt-6 text-sm text-gray-600">Free shipping on orders over €50 • Refillable jars • Gift wrap available</div>
+          </div>
+
+          <div className="rounded-2xl overflow-hidden shadow-lg">
+            <img src="https://images.unsplash.com/photo-1526178612023-9db6c8e6c2a7?auto=format&fit=crop&w=1200&q=80" alt="candles hero" className="w-full h-80 object-cover" />
+          </div>
+        </section>
+
+        {/* Products */}
+        <section aria-labelledby="products" className="my-8">
+          <h3 id="products" className="text-2xl font-bold mb-4">Our Candles</h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filtered.map((p) => (
+              <motion.article key={p.id} layout whileHover={{ scale: 1.02 }} className="bg-white rounded-xl p-4 shadow">
+                <div className="relative rounded-md overflow-hidden">
+                  <img src={p.img} alt={p.title} className="w-full h-48 object-cover" />
+                  <div className="absolute top-3 left-3 bg-white/70 py-1 px-3 rounded-full text-sm">{p.scent}</div>
+                </div>
+                <h4 className="mt-3 font-semibold text-lg">{p.title}</h4>
+                <p className="text-sm text-gray-600 mt-2">{p.desc}</p>
+                <div className="mt-4 flex items-center justify-between">
+                  <div className="font-bold">€{p.price.toFixed(2)}</div>
+                  <div className="flex gap-2">
+                    <button onClick={() => setSelected(p)} className="px-3 py-1 rounded-md border">View</button>
+                    <button onClick={() => addToCart(p)} className="px-3 py-1 rounded-md bg-rose-600 text-white">Add</button>
+                  </div>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        </section>
+
+        {/* About / Story */}
+        <section className="my-12 bg-rose-50 rounded-2xl p-8">
+          <h3 className="text-2xl font-bold">Our Story</h3>
+          <p className="mt-3 text-gray-700">Tipsy Wicks started as a small kitchen project and turned into a passion for handcrafted, sustainable candles. We use coconut-soy blends, cotton wicks, and all-natural fragrances. Each candle is poured by hand and tested for scent throw and burn time.</p>
+        </section>
+
+        {/* Blog teaser */}
+        <section className="my-12">
+          <h3 className="text-2xl font-bold">From the Wick</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+            <article className="bg-white p-4 rounded-lg shadow">
+              <h4 className="font-semibold">How to choose a candle for every mood</h4>
+              <p className="text-sm text-gray-600 mt-2">Quick tips to pair scents with rooms, moods and gift occasions.</p>
+            </article>
+            <article className="bg-white p-4 rounded-lg shadow">
+              <h4 className="font-semibold">Candle care 101</h4>
+              <p className="text-sm text-gray-600 mt-2">Extend the life of your candle and avoid tunnelling with simple tricks.</p>
+            </article>
+            <article className="bg-white p-4 rounded-lg shadow">
+              <h4 className="font-semibold">Why refillable jars beat disposables</h4>
+              <p className="text-sm text-gray-600 mt-2">Sustainability notes and how our refill program works.</p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      {/* Cart drawer */}
+      <AnimatePresence>
+        {showCart && (
+          <motion.aside initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} className="fixed right-6 top-6 w-96 bg-white shadow-2xl rounded-xl p-6 z-50">
+            <h4 className="font-bold text-lg">Your Cart</h4>
+            <div className="mt-4 space-y-4 max-h-64 overflow-auto">
+              {cart.length === 0 && <div className="text-gray-500">Your cart is empty.</div>}
+              {cart.map((i) => (
+                <div key={i.id + i.size} className="flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold">{i.title} <span className="text-sm text-gray-500">({i.size})</span></div>
+                    <div className="text-sm text-gray-600">€{i.price.toFixed(2)}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input aria-label="qty" type="number" min={1} value={i.qty} onChange={(e) => updateQty(i.id, i.size, Math.max(1, parseInt(e.target.value || "1")))} className="w-16 px-2 py-1 border rounded-md" />
+                    <button onClick={() => removeFromCart(i.id, i.size)} className="text-sm text-red-600">Remove</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 border-t pt-4 flex items-center justify-between">
+              <div className="text-lg font-bold">Total</div>
+              <div className="text-lg font-extrabold">€{total.toFixed(2)}</div>
+            </div>
+
+            <div className="mt-4 flex gap-3">
+              <button onClick={() => alert('This is a demo checkout. Replace with Stripe/PayPal integration.')} className="flex-1 bg-rose-600 text-white px-4 py-2 rounded-md">Checkout</button>
+              <button onClick={() => setShowCart(false)} className="px-4 py-2 rounded-md border">Close</button>
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Product modal */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-6">
+            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} className="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl">
+              <div className="grid grid-cols-1 md:grid-cols-2">
+                <img src={selected.img} alt={selected.title} className="w-full h-96 object-cover" />
+                <div className="p-6">
+                  <h3 className="text-2xl font-bold">{selected.title}</h3>
+                  <p className="text-gray-600 mt-2">{selected.desc}</p>
+                  <div className="mt-4">Price: <span className="font-bold">€{selected.price.toFixed(2)}</span></div>
+
+                  <div className="mt-6">
+                    <label className="block text-sm text-gray-700">Size</label>
+                    <select id="size-select" className="mt-2 px-3 py-2 border rounded-md w-full" defaultValue={selected.size[1] || selected.size[0]}>
+                      {selected.size.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+
+                  <div className="mt-6 flex gap-3">
+                    <button onClick={() => { const size = document.getElementById('size-select').value; addToCart(selected, { size, qty: 1 }); setSelected(null); setShowCart(true); }} className="px-4 py-2 rounded-md bg-rose-600 text-white">Add to cart</button>
+                    <button onClick={() => setSelected(null)} className="px-4 py-2 rounded-md border">Close</button>
+                  </div>
+
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Newsletter modal (first-time visitor) */}
+      <AnimatePresence>
+        {newsletterOpen && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed bottom-6 left-6 z-50">
+            <motion.div initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} className="bg-white p-4 rounded-xl shadow-lg w-80">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center">🎁</div>
+                <div>
+                  <div className="font-bold">Join the Tipsy List</div>
+                  <div className="text-sm text-gray-600">Sign up for 10% off your first order.</div>
+                  <div className="mt-3 flex gap-2">
+                    <input placeholder="you@email.com" className="px-3 py-2 border rounded-md flex-1" />
+                    <button onClick={() => { setNewsletterOpen(false); alert('Subscribed (demo) — you can wire this to a real service like Mailchimp).'); }} className="px-3 py-2 bg-rose-600 text-white rounded-md">Join</button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <footer className="mt-20 bg-rose-100 py-8">
+        <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div>
+            <h5 className="font-bold">Tipsy Wicks</h5>
+            <p className="text-sm text-gray-600 mt-2">Hand-poured candles • Sustainably packaged • Based in Ireland</p>
+          </div>
+          <div>
+            <h5 className="font-bold">Help</h5>
+            <ul className="text-sm text-gray-600 mt-2 space-y-1">
+              <li>Shipping & returns</li>
+              <li>Contact</li>
+              <li>FAQ</li>
+            </ul>
+          </div>
+          <div>
+            <h5 className="font-bold">Follow</h5>
+            <div className="flex gap-3 mt-2">
+              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">IG</div>
+              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">FB</div>
+              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">TW</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-6xl mx-auto px-6 text-center text-sm text-gray-500 mt-6">© {new Date().getFullYear()} Tipsy Wicks — All rights reserved</div>
+      </footer>
+    </div>
+  );
+}
+
+/*
+  HOW TO USE
+  1. Create a new Vite + React + Tailwind project:
+     npm create vite@latest tipsy-wicks -- --template react
+     cd tipsy-wicks
+     npm install
+
+  2. Install peer libraries:
+     npm install framer-motion
+
+  3. Configure Tailwind (follow the Tailwind docs). Then replace src/App.jsx with this file's contents.
+
+  4. Start dev server:
+     npm run dev
+
+  NOTES / NEXT STEPS
+  - Replace demo images with your product photography.
+  - Integrate Stripe Checkout (server endpoint) or use Stripe Checkout client-side for payments.
+  - Add a backend (Shopify, Sanity, Supabase) to manage inventory and orders.
+  - Add accessibility improvements, alt texts, meta tags and open graph tags in index.html.
+  - Connect Mailchimp or ConvertKit for the newsletter.
+*/
